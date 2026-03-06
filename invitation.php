@@ -30,20 +30,16 @@ require(dirname(__FILE__) . '/../../config.php');
 require_once(dirname(__FILE__) . '/locallib.php');
 require_once(dirname(__FILE__) . '/invitation_form.php');
 require_once($CFG->dirroot . '/enrol/locallib.php');
-require_login();
 
 $courseid = required_param('courseid', PARAM_INT);
-$courseurl = new moodle_url('/course/view.php', ['id' => $courseid]);
-
 $inviteid = optional_param('inviteid', 0, PARAM_INT);
 
-$course = $DB->get_record('course', ['id' => $courseid], '*', MUST_EXIST);
-$context = context_course::instance($courseid);
-
-$PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/enrol/invitation/invitation.php', ['courseid' => $courseid]));
+require_login($courseid, false);
+$course = $PAGE->course;
+$context = $PAGE->context;
+
 $PAGE->set_pagelayout('course');
-$PAGE->set_course($course);
 $pagetitle = get_string('inviteusers', 'enrol_invitation');
 $PAGE->set_heading($pagetitle);
 $PAGE->set_title($pagetitle);
@@ -54,13 +50,7 @@ echo $OUTPUT->header();
 // Print out a heading.
 echo $OUTPUT->heading($pagetitle, 2, 'headingblock');
 
-if (!has_capability('enrol/invitation:enrol', $context)) {
-    echo $OUTPUT->notification(get_string('success'), 'notifysuccess');
-    $return = new moodle_url('/');
-    echo $OUTPUT->continue_button($return);
-    echo $OUTPUT->footer();
-    exit;
-}
+require_capability('enrol/invitation:enrol', $context);
 
 print_page_tabs('invite');  // OUTPUT page tabs.
 
