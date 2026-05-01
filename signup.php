@@ -27,7 +27,16 @@ require_once($CFG->libdir . '/authlib.php');
 require_once($CFG->dirroot . '/login/lib.php');
 require_once($CFG->dirroot . '/user/editlib.php');
 
-$token = required_param('token', PARAM_ALPHANUM);
+// On POST the core signup form does not preserve query-string params, so fall back
+// to the token we stashed in the session during the initial GET.
+$token = optional_param('token', '', PARAM_ALPHANUM);
+if (empty($token) && !empty($SESSION->enrol_invitation_signup_token)) {
+    $token = $SESSION->enrol_invitation_signup_token;
+}
+if (empty($token)) {
+    throw new moodle_exception('missingparam', 'error', '', 'token');
+}
+$SESSION->enrol_invitation_signup_token = $token;
 $inviteurl = new moodle_url('/enrol/invitation/enrol.php', ['token' => $token]);
 
 $invitation = $DB->get_record('enrol_invitation', ['token' => $token, 'tokenused' => false]);
@@ -65,6 +74,7 @@ if ($mform->is_cancelled()) {
 
     // Send the user back to the invite link after email confirmation.
     $SESSION->wantsurl = $inviteurl->out(false);
+    unset($SESSION->enrol_invitation_signup_token);
 
     core_login_post_signup_requests($user);
     $authplugin->user_signup($user, true); // Prints notice and exits.
