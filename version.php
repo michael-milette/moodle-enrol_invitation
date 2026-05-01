@@ -28,7 +28,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version  = 2024101301;
+$plugin->version  = 2024101302;
 $plugin->requires = 2020061500;   // Moodle 3.9.
 $plugin->release   = '2.3.1-dev';
 $plugin->component = "enrol_invitation";
