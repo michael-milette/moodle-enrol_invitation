@@ -102,7 +102,7 @@ abstract class invitation_base extends \core\event\base {
         if (!isset($this->invitation)) {
             debugging('invitation property should be initialised in each event', DEBUG_DEVELOPER);
             global $CFG;
-            require_once($CFG->dirroot . '/mod/invitation/locallib.php');
+            require_once($CFG->dirroot . '/enrol/invitation/locallib.php');
             $this->invitation = [];
         }
         return $this->invitation;
