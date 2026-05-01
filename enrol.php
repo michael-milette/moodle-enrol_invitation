@@ -149,6 +149,36 @@ if ($reject) {
 // Accept Invitation.
 //
 
+// Anonymous invitee landing: explain the email constraint and offer sign-in / sign-up
+// before redirecting to the generic login page.
+if (!isloggedin() || isguestuser()) {
+    $course = $DB->get_record('course', ['id' => $invitation->courseid], '*', MUST_EXIST);
+
+    // After login or signup confirmation, send the user back to this invite link.
+    $SESSION->wantsurl = $url->out(false);
+
+    $pagetitle = get_string('invitation_acceptance_title', 'enrol_invitation');
+    $PAGE->set_context(context_system::instance());
+    $PAGE->set_url($url);
+    $PAGE->set_title($pagetitle);
+    $PAGE->navbar->add($pagetitle);
+
+    echo $OUTPUT->header();
+    echo $OUTPUT->heading(get_string('invitationwelcome', 'enrol_invitation', format_string($course->fullname)));
+    echo $OUTPUT->box(get_string('invitationwelcome_emailnotice', 'enrol_invitation', s($invitation->email)));
+
+    $loginurl = new moodle_url('/login/index.php');
+    echo $OUTPUT->single_button($loginurl, get_string('login'), 'get');
+
+    if (!empty($CFG->registerauth)) {
+        $signupurl = new moodle_url('/enrol/invitation/signup.php', ['token' => $enrolinvitationtoken]);
+        echo $OUTPUT->single_button($signupurl, get_string('startsignup'), 'get');
+    }
+
+    echo $OUTPUT->footer();
+    exit;
+}
+
 // Ensure user is logged in.
 require_login(null, false);
 

@@ -110,9 +110,12 @@ class invitation_manager {
      *
      * @param array $data  data processed from the invite form, or an invite
      * @param bool $resend resend the invite specified by $data
+     * @return string outcome code: sent | resent | notsent | skipped_enrolled | skipped_rejected | skipped_noemail
      */
     public function send_invitations($data, $resend = false) {
         global $DB, $CFG, $PAGE, $USER;
+
+        $result = 'skipped_noemail';
 
         if (has_capability('enrol/invitation:enrol', context_course::instance($data->courseid))) {
             // Get course record, to be used later.
@@ -302,6 +305,7 @@ class invitation_manager {
                         $invitation->id = $DB->get_record('enrol_invitation', ['token' => $token], 'id')->id;
                         $invitation->status = 'sent';
                         \enrol_invitation\event\invitation_updated::create_from_invitation($invitation)->trigger();
+                        $result = 'resent';
                     } else if (
                         $data->registeredonly != 1
                         || $data->registeredonly == 1
@@ -309,10 +313,16 @@ class invitation_manager {
                         && !$this->check_invitation_rejected($invitation->userid, $invitation->courseid)
                     ) {
                         \enrol_invitation\event\invitation_sent::create_from_invitation($invitation)->trigger();
+                        $result = 'sent';
                     } else {
                         $invitation->id = 0;
                         \enrol_invitation\event\invitation_notsent::create_from_invitation($invitation)->trigger();
+                        $result = 'notsent';
                     }
+                } else if ($userexits && is_enrolled(context_course::instance($invitation->courseid), $contactuser)) {
+                    $result = 'skipped_enrolled';
+                } else if ($userexits && $this->check_invitation_rejected($contactuser->id, $invitation->courseid)) {
+                    $result = 'skipped_rejected';
                 }
             }
         } else {
@@ -322,6 +332,8 @@ class invitation_manager {
                 new moodle_url('/course/view.php', ['id' => $data['courseid']])
             );
         }
+
+        return $result;
     }
 
     /**

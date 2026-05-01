@@ -144,9 +144,10 @@ if ($data && confirm_sesskey()) {
     }
     $emaillist = array_unique($emaillist);
 
+    $results = [];
     foreach ($emaillist as $email) {
         $data->email = $email;
-        $invitationmanager->send_invitations($data);
+        $results[$email] = $invitationmanager->send_invitations($data, !empty($prefilled));
     }
     $courseurl = new moodle_url('/course/view.php', ['id' => $courseid]);
     $courseret = new single_button($courseurl, get_string('returntocourse', 'enrol_invitation'), 'get');
@@ -154,11 +155,27 @@ if ($data && confirm_sesskey()) {
     $secturl = new moodle_url('/enrol/invitation/invitation.php', ['courseid' => $courseid]);
     $sectret = new single_button($secturl, get_string('returntoinvite', 'enrol_invitation'), 'get');
 
-    if (!empty($prefilled)) { // Resend.
-        echo $OUTPUT->confirm(get_string('resend_invite_sucess', 'enrol_invitation'), $sectret, $courseret);
-    } else { // Send.
-        echo $OUTPUT->confirm(get_string('invitationsuccess', 'enrol_invitation'), $sectret, $courseret);
+    $sentcount = 0;
+    $items = '';
+    foreach ($results as $email => $outcome) {
+        if (in_array($outcome, ['sent', 'resent'], true)) {
+            $sentcount++;
+        }
+        $items .= html_writer::tag(
+            'li',
+            s($email) . ' — ' . get_string('invitationresult_' . $outcome, 'enrol_invitation')
+        );
     }
+
+    if ($sentcount > 0) {
+        $heading = !empty($prefilled)
+            ? get_string('resend_invite_sucess', 'enrol_invitation')
+            : get_string('invitationsuccess', 'enrol_invitation');
+    } else {
+        $heading = get_string('invitationresults_none', 'enrol_invitation');
+    }
+    $message = $heading . html_writer::tag('ul', $items);
+    echo $OUTPUT->confirm($message, $sectret, $courseret);
 } else {
     $mform->display();
 }
