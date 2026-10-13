@@ -31,6 +31,10 @@
  * @copyright  2013 UC Regents
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+require_once($CFG->dirroot . '/group/lib.php');
+require_once($CFG->dirroot . '/lib/enrollib.php');
+
+
 class invitation_manager {
     /**
      * Course id.
@@ -136,6 +140,17 @@ class invitation_manager {
                 $invitation->token = $token;
                 $invitation->tokenused = false;
                 $invitation->roleid = $resend ? $data->roleid : $data->role_group['roleid'];
+                
+                if (isset($data->groups)) {
+                    $groups = filterGroups($data->courseid, $USER, $data->groups);
+
+                    if (!is_null($groups) && !empty($groups)) {
+                        $invitation->groupsid =  json_encode($groups);
+                    }
+                } else {
+                    $invitation->groupsid = null;
+                }
+              
                 $invitation->status = null;
 
                 // Set the timesent/timeexpiration date for the invitation.
@@ -162,7 +177,7 @@ class invitation_manager {
 
                 $invitation->inviterid = $USER->id;
                 $invitation->notify_inviter = empty($data->notify_inviter) ? 0 : 1;
-                $invitation->show_from_email = empty($data->show_from_email) ? 0 : 1;
+                $invitation->show_from_email = 1;
 
                 // Construct message: custom (if any) + template.
 
@@ -213,6 +228,8 @@ class invitation_manager {
                 $messageparams->rejecturl = $rejecturl->out(false);
                 $messageparams->acceptinvitation = get_string('invitationacceptancebutton', 'enrol_invitation');
                 $messageparams->rejectinvitation = get_string('invitationrejectbutton', 'enrol_invitation');
+                $messageparams->signupnotice = !empty($this->enrolinstance->customint7)
+                    ? get_string('emailmsgsignupnotice', 'enrol_invitation') : '';
 
                 // Check if user exists.
                 $contactuser = $DB->get_record('user', ['email' => $invitation->email]);
@@ -463,6 +480,13 @@ class invitation_manager {
 
         $enrol = enrol_get_plugin('invitation');
         $enrol->enrol_user($this->enrolinstance, $user->id, $invitation->roleid, 0, $timeend);
+
+        $groupInvitations  = json_decode($invitation->groupsid);
+
+        foreach ($groupInvitations as $key => $groupInvitation) {
+            groups_add_member($key, $user->id);
+        }
+       
     }
 
     /**
@@ -976,6 +1000,33 @@ function distance_of_time_in_words($fromtime, $totime = 0, $includeseconds = fal
 }
 
 /**
+ * Whether the invitee may create their account from the invitation (signup.php).
+ *
+ * True when the course's invitation enrolment method allows it, the invitation is not
+ * tied to an existing user and no account uses the invitation email address yet.
+ *
+ * @param object $invitation
+ * @return bool
+ */
+function invitation_signup_allowed($invitation) {
+    global $DB, $CFG;
+
+    if (!empty($invitation->userid)) {
+        return false;
+    }
+
+    $instance = $DB->get_record('enrol', ['enrol' => 'invitation', 'courseid' => $invitation->courseid],
+        'id, customint7', IGNORE_MULTIPLE);
+    if (empty($instance->customint7)) {
+        return false;
+    }
+
+    $select = 'deleted = 0 AND mnethostid = :mnethostid AND ' . $DB->sql_equal('email', ':email', false);
+    $params = ['mnethostid' => $CFG->mnet_localhost_id, 'email' => trim($invitation->email)];
+    return !$DB->record_exists_select('user', $select, $params);
+}
+
+/**
  * Setups the object used in the notice strings for when a user is accepting a site invitation.
  *
  * @param object $invitation
@@ -1032,4 +1083,17 @@ function print_page_tabs($activetab) {
 
     // Display tabs here.
     print_tabs([$tabs], $activetab);
+}
+
+function filterGroups($courseid, $user, $groups) {
+    $context = context_course::instance($courseid);
+    if (is_null($groups) || empty($groups) || has_capability('moodle/course:managegroups', $context)) {
+        return $groups;
+    } else {
+        $user_groups = groups_get_user_groups($courseid, $user->id);
+        $filtered_group = array_filter($groups, function($groupid) use ($user_groups) {
+            return in_array($groupid, $user_groups[0]);
+        }, ARRAY_FILTER_USE_KEY);
+        return $filtered_group;
+    }
 }

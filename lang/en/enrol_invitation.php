@@ -36,6 +36,7 @@ $string['action_resend_invite'] = 'Resend invite';
 $string['action_revoke_invite'] = 'Revoke invite';
 $string['anonymoususer'] = '(unknown)';
 $string['assignrole'] = 'Assign role';
+$string['assigngroup'] = 'Assign groups';
 $string['customnamecourse'] = 'Custom format';
 $string['customsubjectformat'] = '{$a->shortname} - {$a->fullname}';
 $string['default_subject'] = 'Course invitation: {$a}';
@@ -61,11 +62,9 @@ $string['emailmsghtml_help'] = '<p>Good day,</p>
 <p>You are invited to join the following course:</p>
 <ul>
   <li>Course name: <b>{$a->coursename}</b></li>
-  <li>Start date: <b>{$a->start}</b></li>
-  <li>End date: <b>{$a->end}</b></li>
 </ul>
 {$a->message}
-<p>Sign-in to confirm your enrolment in the course.</p>
+<p>Sign-in to confirm your enrolment in the course.{$a->signupnotice}</p>
 <p>By using this link, you are acknowledging that you are the person to whom this email was addressed and for whom this invitation is intended.</p>
 <p><a class="btn btn-primary" href="{$a->inviteurl}">{$a->acceptinvitation}</a></p>
 <p>If you do not want to join this course, please use the following link instead:</p>
@@ -91,6 +90,7 @@ $string['failuredescription'] = 'Failure: User id {$a->userid}, course id \'{$a-
 $string['half_minute'] = 'half a minute';
 $string['header_email'] = 'Who do you want to invite?';
 $string['header_role'] = 'What role do you want to assign to the invitee?';
+$string['header_group'] = 'What group do you want to assign to the invitee?';
 $string['historyactions'] = 'Actions';
 $string['historydateexpiration'] = 'Expiration date';
 $string['historydatesent'] = 'Date sent';
@@ -160,3 +160,13 @@ $string['usernotmatch'] = '<p>The invitation is intended for a different user.</
 $string['vieweddescription'] = 'User id {$a->userid} viewed the invitation for course with id \'{$a->courseid}\'.';
 $string['x_days'] = '{$a} days';
 $string['x_minutes'] = '{$a} minutes';
+
+// Account creation from an invitation.
+$string['allowsignup'] = 'Allow account creation from invitation';
+$string['allowsignup_help'] = 'If set to Yes, invitees who do not have an account yet can create one directly from the invitation link by entering their name and a password. Their email address is used as the username and the invitation is accepted automatically. If set to No, they must already have an account and log in to accept the invitation.';
+$string['emailmsgsignupnotice'] = ' If you do not have an account yet, you will be able to create one after clicking the button below.';
+$string['signup_intro'] = '<p>You have been invited to <b>{$a->coursefullname}</b>. You do not have an account yet: fill in the form below to create it. Your email address <b>{$a->email}</b> will be your username.</p>';
+$string['signup_invalidusername'] = 'This email address cannot be used as a username. Please contact the site support for assistance.';
+$string['signup_submit'] = 'Create my account and join the course';
+$string['signup_title'] = 'Create your account';
+$string['signup_usernameexists'] = 'An account with this username already exists. Please log in instead, or contact the site support for assistance.';
